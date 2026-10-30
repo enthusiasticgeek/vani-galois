@@ -92,13 +92,19 @@ word was already clean, up to `t`), or **-1** if the word has more than
 `parity` are left exactly as given (still containing whatever errors
 were present on input), not rolled back to anything else.
 
-`t` is bounded by `galois_bch_max_t()` (16) -- a fixed internal buffer
-size in this package (the Peterson-Gorenstein-Zierler solve and Chien
-search both use fixed-size scratch arrays sized for `t` up to 16), not
-a property of BCH codes in general. Raise `galois_bch_max_t()` and the
-`[u32; 33]`/`[u32; 17]`/`[u32; 272]`/`[i64; 16]` buffer sizes in
-`bch_syndrome`/`galois_pgz_solve`/`bch_decode_correct` together if a
-consumer genuinely needs stronger correction than that.
+`t` is bounded by `galois_bch_max_t()` (8, matching the package's only
+real consumer as of v0.1.0 -- DharaFS's own t=8 NAND-FTL ECC) -- a
+fixed internal buffer size in this package (the Peterson-Gorenstein-
+Zierler solve and Chien search both use fixed-size scratch arrays sized
+for exactly `t=8`, deliberately not padded with untested headroom for
+a larger `t` nothing has exercised yet), not a property of BCH codes
+in general. Raise `galois_bch_max_t()` and the `[u32; 17]`/`[u32; 9]`/
+`[u32; 72]`/`[i64; 8]` buffer sizes in `bch_syndrome`/`galois_pgz_solve`/
+`bch_decode_correct` together (to `2t+1`/`t+1`/`t*(t+1)`/`t`
+respectively) if a future consumer genuinely needs stronger correction
+-- this is a real resize each time, not just flipping a constant, and
+should be re-verified the same way v0.1.0's own t=8 was (see "Verifying
+this package" below) before being trusted at the new strength.
 
 ## Deriving a generator polynomial (offline, once per (deg, t))
 

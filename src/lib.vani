@@ -233,13 +233,18 @@ fn bch_encode(data: ref [u8; 512], data_bits: i64,
 // silently miscorrected -- `data`/`parity` are left untouched in this
 // case).
 //
-// `t` must be <= GALOIS_BCH_MAX_T (16) -- this package's fixed
-// internal buffer sizes are the limit, not any property of BCH itself;
-// raise GALOIS_BCH_MAX_T and the three buffer sizes below together if
-// a consumer genuinely needs stronger correction than that.
+// `t` must be <= galois_bch_max_t() (8, matching the only real
+// consumer's own t=8 need as of v0.1.0 -- this package's fixed
+// internal buffer sizes are the limit, not any property of BCH
+// itself). Raise galois_bch_max_t() and the three buffer sizes below
+// together (syn to 2t+1, sigma to t+1, the aug matrix to t*(t+1)) if a
+// future consumer genuinely needs stronger correction than that --
+// each one was deliberately sized to exactly t=8's own need, not
+// padded with untested headroom, so this is a real resize, not just
+// flipping a constant.
 // ---------------------------------------------------------------------
 
-fn galois_bch_max_t() -> i64 { return 16; }
+fn galois_bch_max_t() -> i64 { return 8; }
 
 fn bch_syndrome(data: ref [u8; 512], parity: ref [u8; 32], parity_bits: i64, total_bits: i64,
                 power: i64, prim_poly: u32, deg: i64) -> u32 {
@@ -262,10 +267,10 @@ fn bch_syndrome(data: ref [u8; 512], parity: ref [u8; 32], parity_bits: i64, tot
 // flatten row-major" convention vani-discrete's own adjacency matrix
 // already uses. Returns 1 if the system is singular (try a smaller
 // nu), 0 on success with sigma_out[0..nu] filled in.
-fn galois_pgz_solve(syn: ref [u32; 33], nu: i64, prim_poly: u32, deg: i64,
-                     sigma_out: mut ref [u32; 17]) -> i64 {
+fn galois_pgz_solve(syn: ref [u32; 17], nu: i64, prim_poly: u32, deg: i64,
+                     sigma_out: mut ref [u32; 9]) -> i64 {
   let width: i64 = nu + 1;
-  let aug: [u32; 272] = [0 as u32; 272];
+  let aug: [u32; 72] = [0 as u32; 72];
   let r: i64 = 0;
   while r < nu {
     let c: i64 = 0;
@@ -333,7 +338,7 @@ fn galois_pgz_solve(syn: ref [u32; 33], nu: i64, prim_poly: u32, deg: i64,
 // Evaluates sigma(x) = sigma_out[0] + sigma_out[1]*x + ... at
 // x = alpha^(-j), returning 1 if that's a root (i.e. position j is an
 // error location).
-fn galois_pgz_is_root_at(sigma: ref [u32; 17], nu: i64, j: i64, n: u32, prim_poly: u32, deg: i64) -> i64 {
+fn galois_pgz_is_root_at(sigma: ref [u32; 9], nu: i64, j: i64, n: u32, prim_poly: u32, deg: i64) -> i64 {
   let neg_j: u32 = n - ((j as u32) % (n + (1 as u32)));
   let xe: u32 = galois_pow(2 as u32, neg_j, prim_poly, deg);
   let val: u32 = 0 as u32;
@@ -355,7 +360,7 @@ fn bch_decode_correct(data: mut ref [u8; 512], data_bits: i64,
                        prim_poly: u32, deg: i64, t: i64) -> i64 {
   let total_bits: i64 = data_bits + parity_bits;
   let n: u32 = galois_field_mask(deg);
-  let syn: [u32; 33] = [0 as u32; 33];
+  let syn: [u32; 17] = [0 as u32; 17];
   let all_zero: i64 = 1;
   let p: i64 = 1;
   while p <= (2 * t) {
@@ -371,10 +376,10 @@ fn bch_decode_correct(data: mut ref [u8; 512], data_bits: i64,
 
   let nu: i64 = t;
   while nu >= 1 {
-    let sigma: [u32; 17] = [0 as u32; 17];
+    let sigma: [u32; 9] = [0 as u32; 9];
     let singular: i64 = galois_pgz_solve(ref syn, nu, prim_poly, deg, mut ref sigma);
     if singular == 0 {
-      let positions: [i64; 16] = [0 as i64; 16];
+      let positions: [i64; 8] = [0 as i64; 8];
       let found: i64 = 0;
       let j: i64 = 0;
       while j < total_bits {
