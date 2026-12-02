@@ -95,7 +95,8 @@ fn galois_inv(a: u32, prim_poly: u32, deg: i64) -> u32 {
 // ---------------------------------------------------------------------
 
 #[bounded_stack(bytes = 68)]
-#[wcet(cycles = 132)]
+// 2026-12-01: 132 -> 160: the runtime accessors this calls are vani now, so their real cost is counted (externs were charged a flat estimate)
+#[wcet(cycles=160)]
 fn bch_data_get_bit(buf: ref [u8; 512], bit_index: i64) -> u32 {
   let byte_idx: i64 = bit_index / 8;
   let bit_in_byte: i64 = bit_index % 8;
@@ -103,7 +104,8 @@ fn bch_data_get_bit(buf: ref [u8; 512], bit_index: i64) -> u32 {
 }
 
 #[bounded_stack(bytes = 77)]
-#[wcet(cycles = 157)]
+// 2026-12-01: 157 -> 180: the runtime accessors this calls are vani now, so their real cost is counted (externs were charged a flat estimate)
+#[wcet(cycles=180)]
 fn bch_data_set_bit(buf: mut ref [u8; 512], bit_index: i64, value: u32) -> i64 {
   let byte_idx: i64 = bit_index / 8;
   let bit_in_byte: i64 = bit_index % 8;
@@ -117,7 +119,8 @@ fn bch_data_set_bit(buf: mut ref [u8; 512], bit_index: i64, value: u32) -> i64 {
 }
 
 #[bounded_stack(bytes = 68)]
-#[wcet(cycles = 132)]
+// 2026-12-01: 132 -> 160: the runtime accessors this calls are vani now, so their real cost is counted (externs were charged a flat estimate)
+#[wcet(cycles=160)]
 fn bch_small_get_bit(buf: ref [u8; 32], bit_index: i64) -> u32 {
   let byte_idx: i64 = bit_index / 8;
   let bit_in_byte: i64 = bit_index % 8;
@@ -125,7 +128,8 @@ fn bch_small_get_bit(buf: ref [u8; 32], bit_index: i64) -> u32 {
 }
 
 #[bounded_stack(bytes = 77)]
-#[wcet(cycles = 157)]
+// 2026-12-01: 157 -> 180: the runtime accessors this calls are vani now, so their real cost is counted (externs were charged a flat estimate)
+#[wcet(cycles=180)]
 fn bch_small_set_bit(buf: mut ref [u8; 32], bit_index: i64, value: u32) -> i64 {
   let byte_idx: i64 = bit_index / 8;
   let bit_in_byte: i64 = bit_index % 8;
@@ -151,7 +155,8 @@ fn bch_zero32_bytes() -> [u8; 32] {
 // the codeword c(x) = message(x)*x^parity_bits + remainder(x): the
 // remainder occupies the low-degree end, the message the high end.
 #[bounded_stack(bytes = 140)]
-#[wcet(cycles = 303)]
+// 2026-12-01: 303 -> 400: the runtime accessors this calls are vani now, so their real cost is counted (externs were charged a flat estimate)
+#[wcet(cycles=400)]
 fn bch_word_get_bit(data: ref [u8; 512], parity: ref [u8; 32], parity_bits: i64, j: i64) -> u32 {
   if j < parity_bits {
     return bch_small_get_bit(parity, j);
@@ -160,7 +165,8 @@ fn bch_word_get_bit(data: ref [u8; 512], parity: ref [u8; 32], parity_bits: i64,
 }
 
 #[bounded_stack(bytes = 165)]
-#[wcet(cycles = 657)]
+// 2026-12-01: 657 -> 840: the runtime accessors this calls are vani now, so their real cost is counted (externs were charged a flat estimate)
+#[wcet(cycles=840)]
 fn bch_word_flip_bit(data: mut ref [u8; 512], parity: mut ref [u8; 32], parity_bits: i64, j: i64) -> i64 {
   if j < parity_bits {
     let cur: u32 = bch_small_get_bit(parity, j);
